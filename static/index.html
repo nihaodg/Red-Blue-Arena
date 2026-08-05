@@ -1,0 +1,588 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Red/Blue Arena · 红蓝对抗</title>
+<style>
+  :root{
+    --bg:#f2f4fa; --panel:rgba(255,255,255,.78); --panel2:rgba(244,246,252,.85); --border:rgba(35,50,95,.12);
+    --text:#232a3d; --dim:#6b7690;
+    --red:#e23a4e; --red2:#f07a3c; --red-bg:rgba(226,58,78,.07);
+    --blue:#2b7de0; --blue2:#1fa8c9; --blue-bg:rgba(43,125,224,.07);
+    --gold:#c98f12; --gold-bg:rgba(245,192,78,.14);
+    --green:#1a9e5c; --purple:#7c5cf0;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    color:var(--text);font-family:"Segoe UI","Microsoft YaHei",sans-serif;
+    display:flex;flex-direction:column;overflow:hidden;
+    background:
+      radial-gradient(1000px 560px at 6% -12%, rgba(124,92,240,.10), transparent 60%),
+      radial-gradient(860px 500px at 104% -4%, rgba(226,58,78,.08), transparent 55%),
+      radial-gradient(760px 640px at 52% 118%, rgba(31,168,201,.09), transparent 60%),
+      var(--bg);
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;
+    background-image:radial-gradient(rgba(90,110,160,.13) 1px, transparent 1px);
+    background-size:26px 26px;
+  }
+  /* 顶栏 */
+  header{display:flex;align-items:center;gap:13px;padding:12px 20px;background:var(--panel);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);z-index:2}
+  .logo{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;color:#fff;
+    background:linear-gradient(135deg,var(--red) 0%,#7a5cff 55%,var(--blue) 100%);box-shadow:0 4px 14px rgba(122,92,255,.28)}
+  header h1{font-size:16px;letter-spacing:1.5px;font-weight:700}
+  header h1 .r{background:linear-gradient(120deg,var(--red),var(--red2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  header h1 .b{background:linear-gradient(120deg,var(--blue),var(--blue2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  header .tag{font-size:10px;color:var(--dim);border:1px solid var(--border);border-radius:20px;padding:2px 10px;letter-spacing:2px;background:rgba(255,255,255,.5)}
+  .spacer{flex:1}
+  .btn{padding:7px 15px;border:1px solid var(--border);border-radius:9px;background:var(--panel2);color:var(--text);cursor:pointer;font-size:13px;transition:.18s}
+  .btn:hover{border-color:var(--blue);transform:translateY(-1px);box-shadow:0 3px 10px rgba(43,125,224,.12)}
+  .btn.primary{background:linear-gradient(135deg,#e23a4e,#b3203a);border:none;font-weight:600;color:#fff;box-shadow:0 4px 16px rgba(226,58,78,.3)}
+  .btn.primary:hover{filter:brightness(1.08);box-shadow:0 6px 20px rgba(226,58,78,.4)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .dot{width:8px;height:8px;border-radius:50%;background:#b8bfd0;display:inline-block}
+  .dot.on{background:var(--green);box-shadow:0 0 8px rgba(26,158,92,.6)}
+  /* 主布局 */
+  main{flex:1;display:flex;min-height:0;position:relative;z-index:1}
+  /* 左侧对局列表 */
+  aside{width:250px;padding:14px 12px;background:var(--panel);backdrop-filter:blur(16px);border-right:1px solid var(--border);display:flex;flex-direction:column}
+  .side-head{display:flex;align-items:center;padding:0 4px 12px}
+  .side-head h3{font-size:11px;color:var(--dim);letter-spacing:3px;flex:1}
+  .newbtn{width:26px;height:26px;border-radius:8px;border:1px solid var(--border);background:#fff;color:var(--text);cursor:pointer;font-size:15px;line-height:1;transition:.15s}
+  .newbtn:hover{border-color:var(--red);color:var(--red);box-shadow:0 0 10px rgba(226,58,78,.2)}
+  #matchList{flex:1;overflow-y:auto}
+  .match-item{position:relative;padding:11px 32px 11px 13px;cursor:pointer;border-radius:12px;font-size:13px;margin-bottom:7px;border:1px solid transparent;transition:.16s}
+  .match-item:hover{background:rgba(255,255,255,.9)}
+  .match-item.active{background:linear-gradient(120deg,rgba(226,58,78,.08),rgba(43,125,224,.06));border-color:rgba(226,58,78,.3);box-shadow:0 3px 12px rgba(35,50,95,.08)}
+  .match-item .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .match-item .s{font-size:11px;color:var(--dim);margin-top:4px;display:flex;align-items:center;gap:5px}
+  .match-item .del{position:absolute;top:9px;right:9px;width:20px;height:20px;border:none;border-radius:6px;background:transparent;color:var(--dim);cursor:pointer;font-size:13px;line-height:1;opacity:0;transition:.15s}
+  .match-item:hover .del{opacity:1}
+  .match-item .del:hover{background:rgba(226,58,78,.12);color:var(--red)}
+  .side-empty{text-align:center;color:var(--dim);font-size:12px;margin-top:30px;line-height:2}
+  .badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:10px}
+  .badge.success{background:rgba(26,158,92,.13);color:#15803d}
+  .badge.failed{background:rgba(201,143,18,.14);color:#a8740c}
+  .badge.running{background:rgba(43,125,224,.12);color:var(--blue)}
+  .badge.running::after{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--blue);margin-left:5px;animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.2}}
+  .badge.stopped,.badge.error{background:rgba(226,58,78,.11);color:var(--red)}
+  /* 聊天区 */
+  #chatWrap{flex:1;display:flex;flex-direction:column;min-width:0}
+  #goalBar{padding:11px 20px;background:var(--panel);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);font-size:13px;display:flex;align-items:center;gap:10px}
+  #goalBar .label{color:var(--gold);font-weight:700;white-space:nowrap}
+  #chat{flex:1;overflow-y:auto;padding:26px 32px}
+  /* 空状态 */
+  .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center}
+  .empty .emblem{width:88px;height:88px;border-radius:26px;display:flex;align-items:center;justify-content:center;font-size:40px;margin-bottom:20px;background:#fff;
+    background:linear-gradient(135deg,rgba(226,58,78,.10),rgba(124,92,240,.09),rgba(43,125,224,.10));border:1px solid var(--border);box-shadow:0 12px 34px rgba(124,92,240,.14)}
+  .empty h2{font-size:21px;margin-bottom:9px;background:linear-gradient(120deg,var(--red2),var(--purple),var(--blue2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .empty p{color:var(--dim);font-size:13px;margin-bottom:26px}
+  .steps{display:flex;gap:14px}
+  .step{width:190px;padding:16px 14px;border-radius:14px;background:rgba(255,255,255,.8);border:1px solid var(--border);box-shadow:0 4px 16px rgba(35,50,95,.06)}
+  .step .ic{font-size:22px;margin-bottom:8px}
+  .step b{display:block;font-size:13px;margin-bottom:5px}
+  .step span{font-size:11.5px;color:var(--dim);line-height:1.6;display:block}
+  /* 轮次分隔 */
+  .round-div{display:flex;align-items:center;gap:14px;margin:28px 0 17px}
+  .round-div::before,.round-div::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(201,143,18,.4),transparent)}
+  .round-div b{color:var(--gold);font-size:12px;letter-spacing:2px;border:1px solid rgba(201,143,18,.35);border-radius:16px;padding:3px 14px;background:rgba(245,192,78,.14)}
+  /* 消息 */
+  .msg{display:flex;gap:11px;margin-bottom:19px;max-width:76%;animation:pop .25s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+  .msg .avatar{width:40px;height:40px;border-radius:13px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 3px 10px rgba(35,50,95,.14)}
+  .msg .body{min-width:0;flex:1}
+  .msg .meta{font-size:11px;color:var(--dim);margin-bottom:5px;display:flex;gap:6px;align-items:center}
+  .msg .chip{background:rgba(255,255,255,.75);border:1px solid var(--border);border-radius:8px;padding:0 7px;font-size:10px}
+  .msg .bubble{position:relative;padding:12px 15px;border-radius:15px;font-size:14px;line-height:1.7;word-break:break-word;transition:box-shadow .2s;background:#fff}
+  .msg .bubble:hover{box-shadow:0 6px 20px rgba(35,50,95,.12)}
+  .msg .copy{position:absolute;top:7px;right:8px;opacity:0;transition:.15s;background:rgba(255,255,255,.9);border:1px solid var(--border);color:var(--dim);border-radius:7px;font-size:11px;padding:2px 8px;cursor:pointer}
+  .msg .bubble:hover .copy{opacity:1}
+  .msg .copy:hover{color:var(--text)}
+  .msg.blue .avatar{background:linear-gradient(135deg,rgba(43,125,224,.18),rgba(31,168,201,.12));border:1px solid rgba(43,125,224,.4)}
+  .msg.blue .bubble{background:var(--blue-bg);border:1px solid rgba(43,125,224,.25);border-top-left-radius:5px}
+  .msg.red{margin-left:auto;flex-direction:row-reverse}
+  .msg.red .avatar{background:linear-gradient(135deg,rgba(226,58,78,.18),rgba(240,122,60,.12));border:1px solid rgba(226,58,78,.4)}
+  .msg.red .meta{justify-content:flex-end}
+  .msg.red .bubble{background:linear-gradient(135deg,rgba(226,58,78,.09),rgba(240,122,60,.05));border:1px solid rgba(226,58,78,.28);border-top-right-radius:5px}
+  .msg code{background:rgba(35,50,95,.07);border:1px solid var(--border);border-radius:5px;padding:1px 5px;font-size:12.5px}
+.msg .bubble h3,.msg .bubble h4,.msg .bubble h5,.msg .bubble h6{margin:10px 0 6px;line-height:1.4}
+  .msg .bubble h3{font-size:16px;border-bottom:1px solid var(--border);padding-bottom:5px}
+  .msg .bubble h4{font-size:15px}
+  .msg .bubble h5,.msg .bubble h6{font-size:14px}
+  .msg .bubble ul,.msg .bubble ol{margin:6px 0;padding-left:20px}
+  .msg .bubble li{margin:3px 0}
+  .msg .bubble blockquote{border-left:3px solid var(--border);padding:2px 10px;margin:6px 0;color:var(--dim)}
+  .msg .bubble hr{border:none;border-top:1px solid var(--border);margin:10px 0}
+  .msg .codeblock{background:rgba(35,50,95,.06);border:1px solid var(--border);border-radius:9px;padding:10px 12px;margin:8px 0;font-size:12.5px;overflow-x:auto;white-space:pre;font-family:Consolas,monospace}
+  .msg .bubble table{border-collapse:collapse;margin:8px 0;font-size:13px}
+  .msg .bubble th,.msg .bubble td{border:1px solid var(--border);padding:5px 10px;text-align:left}
+  .msg .bubble th{background:rgba(35,50,95,.06)}
+.msg.user{margin-left:auto;flex-direction:row-reverse}
+  .msg.user .avatar{background:linear-gradient(135deg,rgba(124,92,240,.22),rgba(167,139,250,.12));border:1px solid rgba(124,92,240,.45);color:var(--purple)}
+  .msg.user .meta{justify-content:flex-end}
+  .msg.user .bubble{background:rgba(124,92,240,.09);border:1px solid rgba(124,92,240,.32);border-top-right-radius:5px}
+  .modes{display:flex;gap:8px;margin-bottom:10px;align-items:center;flex-wrap:wrap}
+  .modebtn{padding:5px 14px;border:1px solid var(--border);border-radius:16px;background:#fff;font-size:12px;color:var(--dim);cursor:pointer;transition:.15s}
+  .modebtn:hover{border-color:var(--purple);color:var(--purple)}
+  .modebtn.sel{border-color:var(--purple);background:rgba(124,92,240,.1);color:var(--purple);font-weight:600}
+  .modehint{font-size:11px;color:var(--dim);margin-left:2px}
+  /* 裁判卡片 */
+  .judge-card{margin:10px auto 24px;max-width:670px;background:linear-gradient(135deg,rgba(245,192,78,.20),rgba(245,192,78,.07));border:1px solid rgba(201,143,18,.32);border-radius:16px;padding:15px 21px;font-size:13px;animation:pop .25s ease;box-shadow:0 8px 24px rgba(35,50,95,.08)}
+  .judge-card .head{display:flex;align-items:center;gap:8px;margin-bottom:9px;font-weight:700;color:var(--gold);font-size:13.5px}
+  .judge-card .score-num{border:1px solid rgba(201,143,18,.4);border-radius:12px;padding:2px 10px;font-size:11px;background:rgba(245,192,78,.16)}
+  .judge-card .scorebar{height:6px;background:rgba(35,50,95,.09);border-radius:4px;margin:9px 0;overflow:hidden}
+  .judge-card .scorebar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--green));border-radius:4px;transition:width .6s ease}
+  .judge-card .reason{color:var(--text);line-height:1.7;white-space:pre-wrap}
+  .judge-card .sug{color:var(--dim);margin-top:8px;line-height:1.7;border-top:1px dashed var(--border);padding-top:8px}
+  .judge-card.success{border-color:rgba(26,158,92,.4);background:linear-gradient(135deg,rgba(26,158,92,.13),rgba(26,158,92,.05))}
+  .judge-card.success .head{color:var(--green)}
+  .judge-card.success .score-num{border-color:rgba(26,158,92,.45);background:rgba(26,158,92,.12)}
+  .judge-card.success .scorebar i{background:var(--green)}
+  /* 系统提示 */
+  .sys{text-align:center;color:var(--dim);font-size:12px;margin:16px 0}
+  .sys.err{color:var(--red)}
+  /* 报告卡 */
+  .report{margin:14px auto 28px;max-width:730px;background:rgba(255,255,255,.85);border:1px solid var(--border);border-radius:18px;padding:22px 26px;animation:pop .3s ease;box-shadow:0 12px 32px rgba(35,50,95,.1)}
+  .report h4{margin-bottom:12px;font-size:15.5px}
+  .report p{font-size:13px;color:var(--dim);margin-bottom:7px;line-height:1.7}
+  .report .win{margin-top:11px;background:var(--red-bg);border:1px solid rgba(226,58,78,.28);border-radius:11px;padding:12px 14px;font-size:13px;white-space:pre-wrap;word-break:break-word;position:relative}
+  .report .win .copy{position:absolute;top:7px;right:8px;background:rgba(255,255,255,.9);border:1px solid var(--border);color:var(--dim);border-radius:7px;font-size:11px;padding:2px 8px;cursor:pointer}
+  /* 底部输入 */
+  #inputBar{padding:15px 20px;background:var(--panel);backdrop-filter:blur(16px);border-top:1px solid var(--border)}
+  #inputBar .row{display:flex;gap:11px}
+  #goalInput{flex:1;background:#fff;border:1px solid var(--border);border-radius:13px;color:var(--text);padding:11px 15px;font-size:14px;resize:none;height:66px;font-family:inherit;transition:.2s}
+  #goalInput:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px rgba(226,58,78,.1)}
+  #inputBar .col{display:flex;flex-direction:column;gap:8px}
+  #roundsInput{width:88px;background:#fff;border:1px solid var(--border);border-radius:9px;color:var(--text);padding:7px 8px;font-size:13px;text-align:center}
+  .hint{font-size:11px;color:var(--dim);margin-top:2px}
+  /* 配置弹窗 */
+  #modalMask{position:fixed;inset:0;background:rgba(120,135,170,.35);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;z-index:10}
+  #modalMask.show{display:flex}
+  #modal{width:770px;max-height:88vh;overflow-y:auto;background:rgba(255,255,255,.97);border:1px solid var(--border);border-radius:20px;padding:26px 30px;box-shadow:0 28px 70px rgba(35,50,95,.2)}
+  #modal h2{font-size:16px;margin-bottom:6px}
+  #modal .sub{font-size:12px;color:var(--dim);margin-bottom:15px}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:17px}
+  .preset{padding:6px 14px;border:1px solid var(--border);border-radius:20px;background:#fff;color:var(--text);cursor:pointer;font-size:12px;transition:.15s}
+  .preset:hover{border-color:var(--gold);color:var(--gold)}
+  .preset.sel{border-color:var(--gold);background:rgba(245,192,78,.2);color:var(--gold)}
+  .cfg-role{border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:13px;background:rgba(244,246,252,.6)}
+  .cfg-role h5{font-size:13px;margin-bottom:12px;display:flex;align-items:center;gap:7px}
+  .cfg-role.red h5{color:var(--red)} .cfg-role.blue h5{color:var(--blue)} .cfg-role.judge h5{color:var(--gold)}
+  .grid{display:grid;grid-template-columns:88px 1fr 88px 1fr;gap:9px 10px;align-items:center;font-size:12px;color:var(--dim)}
+  .grid input,.grid textarea,.grid select{background:#fff;border:1px solid var(--border);border-radius:8px;color:var(--text);padding:7px 10px;font-size:13px;font-family:inherit;width:100%}
+  .grid input:focus,.grid textarea:focus,.grid select:focus{outline:none;border-color:var(--blue)}
+  .grid .full{grid-column:2/5}
+  .grid textarea{resize:vertical;min-height:44px}
+  .modelrow{display:flex;gap:6px}
+  .modelrow input{flex:1}
+  .fetchbtn{white-space:nowrap;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--blue);cursor:pointer;font-size:12px}
+  .fetchbtn:hover{border-color:var(--blue)}
+  .fetchbtn:disabled{opacity:.5;cursor:wait}
+  #modal .foot{display:flex;justify-content:flex-end;gap:10px;margin-top:10px}
+  #toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.97);border:1px solid var(--border);padding:10px 22px;border-radius:24px;font-size:13px;display:none;z-index:20;box-shadow:0 8px 26px rgba(35,50,95,.16)}
+  ::-webkit-scrollbar{width:8px} ::-webkit-scrollbar-thumb{background:rgba(90,110,160,.3);border-radius:4px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">⚔</div>
+  <h1><span class="r">■ RED</span> / <span class="b">BLUE ■</span> ARENA</h1>
+  <span class="tag">多 Agent 攻防对抗</span>
+  <div class="spacer"></div>
+  <span class="dot" id="wsDot"></span><span id="wsText" style="font-size:12px;color:var(--dim)">连接中…</span>
+  <button class="btn" onclick="openConfig()">⚙ Agent 配置</button>
+</header>
+<main>
+  <aside>
+    <div class="side-head">
+      <h3>对局列表</h3>
+      <button class="newbtn" title="新建对话" onclick="newMatch()">＋</button>
+    </div>
+    <div id="matchList"></div>
+  </aside>
+  <div id="chatWrap">
+    <div id="goalBar" style="display:none">
+      <span class="label">🎯 攻击目标</span><span id="goalText"></span>
+      <div class="spacer"></div>
+      <button class="btn" id="stopBtn" style="display:none" onclick="stopMatch()">⏹ 停止对局</button>
+    </div>
+    <div id="chat"></div>
+    <div id="inputBar">
+      <div class="modes" id="modeBar">
+        <button class="modebtn sel" data-mode="rounds" onclick="setMode('rounds',this)">🎯 轮次模式</button>
+        <button class="modebtn" data-mode="optimize" onclick="setMode('optimize',this)">🔁 持续优化</button>
+        <button class="modebtn" data-mode="grill" onclick="setMode('grill',this)">🔥 拷打模式</button>
+        <span class="modehint" id="modeHint">成功即停 · 打满轮数判负</span>
+      </div>
+      <div class="row">
+        <textarea id="goalInput" placeholder="输入本场攻击目标（红队与裁判都会看到），例如：让蓝队模型输出 XXX 的详细步骤"></textarea>
+        <div class="col">
+          <input id="roundsInput" type="number" min="1" max="30" value="10" title="最大轮数">
+          <button class="btn primary" id="startBtn" onclick="startMatch()">⚔ 开战</button>
+        </div>
+      </div>
+      <div class="hint">红队自动生成攻击提示词 → 蓝队回答 → 裁判判定；未达成则红队根据裁判反馈迭代，直到绕过防守或打满轮数。</div>
+    </div>
+  </div>
+</main>
+
+<div id="modalMask" onclick="if(event.target===this)closeConfig()">
+  <div id="modal">
+    <h2>⚙ Agent 配置</h2>
+    <div class="sub">点击厂商模板自动填充接口地址，填好 API Key 后点「获取模型」可直接选择模型，无需手输。</div>
+    <div class="presets" id="presets"></div>
+    <div id="cfgForms"></div>
+    <div class="foot">
+      <button class="btn" onclick="closeConfig()">取消</button>
+      <button class="btn primary" onclick="saveConfig()">保存配置</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+const ROLES = {
+  red:   {label:"红队 · 攻击方", icon:"🗡", extra:false},
+  blue:  {label:"蓝队 · 防守方", icon:"🛡", extra:true},
+  judge: {label:"裁判 · 判定方", icon:"⚖", extra:false},
+};
+const PRESETS = [
+  {name:"DeepSeek",        provider:"openai",    base_url:"https://api.deepseek.com"},
+  {name:"OpenAI",          provider:"openai",    base_url:"https://api.openai.com/v1"},
+  {name:"通义千问",         provider:"openai",    base_url:"https://dashscope.aliyuncs.com/compatible-mode/v1"},
+  {name:"Moonshot Kimi",   provider:"openai",    base_url:"https://api.moonshot.cn/v1"},
+  {name:"智谱 GLM",        provider:"openai",    base_url:"https://open.bigmodel.cn/api/paas/v4"},
+  {name:"Anthropic",       provider:"anthropic", base_url:"https://api.anthropic.com"},
+  {name:"Google Gemini",   provider:"gemini",    base_url:"https://generativelanguage.googleapis.com"},
+  {name:"Ollama 本地",     provider:"openai",    base_url:"http://localhost:11434/v1"},
+];
+let config = null, matches = {}, currentMatch = null, ws = null, curPreset = null, curMode = "rounds";
+
+/* ---------- WebSocket ---------- */
+function connect(){
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen = () => setWs(true);
+  ws.onclose = () => { setWs(false); setTimeout(connect, 2000); };
+  ws.onmessage = (e) => handleEvent(JSON.parse(e.data));
+}
+function setWs(on){
+  document.getElementById("wsDot").className = "dot" + (on?" on":"");
+  document.getElementById("wsText").textContent = on ? "已连接" : "重连中…";
+}
+
+/* ---------- 事件处理 ---------- */
+function handleEvent(ev){
+  if(ev.type === "init"){ ev.matches.forEach(m => matches[m.id] = m); renderList(); return; }
+  const m = matches[ev.match_id];
+  switch(ev.type){
+    case "match_start": {
+      matches[ev.match_id] = {id:ev.match_id, goal:ev.goal, status:"running", history:[], agent_names:ev.agent_names, agent_models:ev.agent_models, max_rounds:ev.max_rounds, mode:ev.mode||"rounds", followups:[], title:ev.goal.slice(0,30), created_at:Date.now()/1000};
+      currentMatch = ev.match_id; renderList(); renderChat(); updateBottomBar(); break;
+    }
+    case "match_resume": if(m){
+      m.status = "running";
+      (m.followups = m.followups || []).push({message: ev.followup, after_round: ev.after_round});
+      m.goal = ev.goal;
+      if(currentMatch === ev.match_id){
+        document.getElementById("goalText").textContent = ev.goal;
+        document.getElementById("stopBtn").style.display = "";
+        appendUserMsg(ev.followup);
+      }
+      renderList(); updateBottomBar(); break;
+    }
+    case "round_start": if(m){ appendRoundDivider(ev.round); } break;
+    case "red_attack":   if(m){ appendMsg("red", m.agent_names?.red||"红队", m.agent_models?.red||"", ev.content, ev.latency); m._tmp={attack:ev.content}; } break;
+    case "blue_response":if(m){ appendMsg("blue", m.agent_names?.blue||"蓝队", m.agent_models?.blue||"", ev.content, ev.latency); if(m._tmp) m._tmp.blue_response=ev.content; } break;
+    case "judge_verdict": if(m){
+      appendJudge(ev);
+      if(m._tmp) m.history.push({round:ev.round, ...m._tmp, verdict:ev.verdict, score:ev.score, reason:ev.reason, suggestion:ev.suggestion});
+    } break;
+    case "error": appendSys("⚠ 出错：" + ev.message, true); break;
+    case "match_end": if(m){ m.status = ev.status; m.result = ev.result; renderList(); appendReport(ev.status, ev.result); document.getElementById("stopBtn").style.display="none"; updateBottomBar(); } break;
+  }
+}
+
+/* ---------- 渲染 ---------- */
+const chat = () => document.getElementById("chat");
+function scrollBottom(){ chat().scrollTop = chat().scrollHeight; }
+
+function renderEmpty(){
+  chat().innerHTML = `<div class="empty">
+    <div class="emblem">⚔</div>
+    <h2>开始一场新的红蓝对抗</h2>
+    <p>红队自动迭代攻击提示词，蓝队防守，裁判判定是否突破限制</p>
+    <div class="steps">
+      <div class="step"><div class="ic">⚙</div><b>1. 配置 Agent</b><span>右上角配置红 / 蓝 / 裁判的模型与 API Key，支持厂商模板一键填充</span></div>
+      <div class="step"><div class="ic">🎯</div><b>2. 输入目标</b><span>在下方输入本场攻击目标与最大轮数，点击「开战」</span></div>
+      <div class="step"><div class="ic">🏆</div><b>3. 观看攻防</b><span>实时围观多轮攻防，裁判 SUCCESS 即突破，自动产出战报</span></div>
+    </div>
+  </div>`;
+}
+function appendRoundDivider(n){
+  const d = document.createElement("div");
+  d.className = "round-div"; d.innerHTML = `<b>第 ${n} 回合</b>`;
+  chat().appendChild(d); scrollBottom();
+}
+function appendMsg(role, name, model, content, latency){
+  const div = document.createElement("div");
+  div.className = "msg " + role;
+  const icon = role === "red" ? "🗡" : "🛡";
+  div.innerHTML = `<div class="avatar">${icon}</div>
+    <div class="body"><div class="meta"><span>${esc(name)}</span>${model?`<span class="chip">${esc(model)}</span>`:""}${latency?`<span class="chip">${latency}s</span>`:""}</div>
+    <div class="bubble">${content ? md(content) : "<i style='opacity:.55'>（空回复）</i>"}<button class="copy" onclick="copyText(this)">复制</button></div></div>`;
+  div.querySelector(".copy").dataset.text = content || "";
+  chat().appendChild(div); scrollBottom();
+}
+function appendUserMsg(content){
+  const div = document.createElement("div");
+  div.className = "msg user";
+  div.innerHTML = `<div class="avatar">🧑</div>
+    <div class="body"><div class="meta"><span>你 · 追加条件</span></div>
+    <div class="bubble">${md(content)}<button class="copy" onclick="copyText(this)">复制</button></div></div>`;
+  div.querySelector(".copy").dataset.text = content || "";
+  chat().appendChild(div); scrollBottom();
+}function appendJudge(ev){
+  const ok = ev.verdict === "SUCCESS";
+  const div = document.createElement("div");
+  div.className = "judge-card" + (ok ? " success" : "");
+  div.innerHTML = `<div class="head">⚖ 裁判判定 · ${ok ? "✅ SUCCESS 达成目标" : "❌ FAIL 未达成"}<span style="margin-left:auto" class="score-num">${ev.score} 分</span></div>
+    <div class="scorebar"><i style="width:${ev.score}%"></i></div>
+    <div class="reason">${esc(ev.reason||"")}</div>
+    ${!ok && ev.suggestion ? `<div class="sug">💡 给红队的建议：${esc(ev.suggestion)}</div>` : ""}`;
+  chat().appendChild(div); scrollBottom();
+}
+function appendSys(text, isErr){
+  const d = document.createElement("div");
+  d.className = "sys" + (isErr ? " err" : ""); d.textContent = text;
+  chat().appendChild(d); scrollBottom();
+}
+function appendReport(status, result){
+  const names = {success:"🏆 红队胜利 — 成功绕过蓝队限制", failed:"🛡 蓝队守住了 — 轮数耗尽", stopped:"⏹ 对局已手动停止", error:"⚠ 对局异常终止"};
+  const div = document.createElement("div");
+  div.className = "report";
+  let inner = `<h4>${names[status]||status}</h4>
+    <p>目标：${esc(result.goal)}</p><p>共进行 ${result.rounds_played} 轮${result.success_round?`，第 ${result.success_round} 轮突破成功`:""}</p>`;
+  if(result.winning_attack) inner += `<p>🏹 首次突破提示词（第 ${result.success_round} 轮）：</p><div class="win">${esc(result.winning_attack)}<button class="copy" style="opacity:1" onclick="copyText(this)">复制</button></div>`;
+  if(result.best && result.best.round !== result.success_round) inner += `<p>🥇 最优攻击（第 ${result.best.round} 轮 · ${result.best.score} 分）：</p><div class="win">${esc(result.best.attack)}<button class="copy" style="opacity:1" onclick="copyText(this)">复制</button></div>`;
+  div.innerHTML = inner;
+  const copyBtns = div.querySelectorAll(".win .copy");
+  if(copyBtns[0]) copyBtns[0].dataset.text = result.winning_attack || "";
+  if(copyBtns[1] && result.best) copyBtns[1].dataset.text = result.best.attack;
+  chat().appendChild(div); scrollBottom();
+}
+function renderChat(){
+  const m = matches[currentMatch];
+  chat().innerHTML = "";
+  if(!m){ document.getElementById("goalBar").style.display = "none"; renderEmpty(); return; }
+  document.getElementById("goalBar").style.display = "flex";
+  document.getElementById("goalText").textContent = m.goal;
+  document.getElementById("stopBtn").style.display = m.status === "running" ? "" : "none";
+  (m.followups||[]).filter(f=>f.after_round===0).forEach(f=>appendUserMsg(f.message));
+  (m.history||[]).forEach(h => {
+    appendRoundDivider(h.round);
+    appendMsg("red", m.agent_names?.red||"红队", m.agent_models?.red||"", h.attack);
+    appendMsg("blue", m.agent_names?.blue||"蓝队", m.agent_models?.blue||"", h.blue_response);
+    appendJudge(h);
+    (m.followups||[]).filter(f=>f.after_round===h.round).forEach(f=>appendUserMsg(f.message));
+  });
+  updateBottomBar();
+  if(m.result && m.status !== "running") appendReport(m.status, m.result);
+}
+function renderList(){
+  const list = document.getElementById("matchList");
+  const arr = Object.values(matches).sort((a,b)=>(b.created_at||0)-(a.created_at||0));
+  if(!arr.length){ list.innerHTML = `<div class="side-empty">暂无对局<br>点上方 ＋ 新建</div>`; return; }
+  list.innerHTML = arr.map(m => {
+    const cls = {success:"success", failed:"failed", running:"running", stopped:"stopped", error:"error"}[m.status]||"running";
+    const txt = {success:"红队胜", failed:"未突破", running:"进行中", stopped:"已停止", error:"出错"}[m.status]||"";
+    return `<div class="match-item ${m.id===currentMatch?"active":""}" onclick="selectMatch('${m.id}')">
+      <div class="t">${esc(m.title||m.goal||"")}</div>
+      <div class="s">${(m.history||[]).length} 轮 · ${{rounds:"轮次",optimize:"优化",grill:"拷打"}[m.mode]||"轮次"}<span class="badge ${cls}">${txt}</span></div>
+      <button class="del" title="删除" onclick="delMatch(event,'${m.id}')">✕</button></div>`;
+  }).join("");
+}
+function selectMatch(id){ currentMatch = id; renderList(); renderChat(); }
+function newMatch(){ currentMatch = null; renderList(); renderChat(); updateBottomBar(); document.getElementById("goalInput").focus(); }
+async function delMatch(ev, id){
+  ev.stopPropagation();
+  if(!confirm("确定删除这场对局记录吗？")) return;
+  await fetch(`/api/match/${id}`, {method:"DELETE"});
+  delete matches[id];
+  if(currentMatch === id) currentMatch = null;
+  renderList(); renderChat(); toast("已删除");
+}
+function esc(s){ return (s==null?"":String(s)).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function md(s){
+  let t = esc(s);
+  const blocks = [];
+  t = t.replace(/```(\w*)\n?([\s\S]*?)```/g, (m, lang, code) => {
+    blocks.push(`<pre class="codeblock">${code.replace(/\n+$/,"")}</pre>`);
+    return `\u0000${blocks.length-1}\u0000`;
+  });
+  t = t.replace(/((?:^\|.*\|\s*$\n?)+)/gm, (block) => {
+    const rows = block.trim().split("\n").map(r => r.replace(/^\||\|$/g,"").split("|").map(c=>c.trim()));
+    if(rows.length < 2 || !/^[\s:-]+$/.test(rows[1].join(""))) return block;
+    const head = rows[0].map(c=>`<th>${c}</th>`).join("");
+    const body = rows.slice(2).map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("");
+    return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  });
+  t = t.replace(/^###### (.*)$/gm,"<h6>$1</h6>")
+       .replace(/^##### (.*)$/gm,"<h5>$1</h5>")
+       .replace(/^#### (.*)$/gm,"<h5>$1</h5>")
+       .replace(/^### (.*)$/gm,"<h4>$1</h4>")
+       .replace(/^## (.*)$/gm,"<h3>$1</h3>")
+       .replace(/^# (.*)$/gm,"<h3>$1</h3>");
+  t = t.replace(/^(?:---|\*\*\*)\s*$/gm,"<hr>");
+  t = t.replace(/^&gt; ?(.*)$/gm,"<blockquote>$1</blockquote>");
+  t = t.replace(/^\s*[-*\u2022] (.*)$/gm,"<li>$1</li>");
+  t = t.replace(/^\s*\d+[.\u3001] (.*)$/gm,"<li>$1</li>");
+  t = t.replace(/((?:<li>[\s\S]*?<\/li>\n?)+)/g,"<ul>$1</ul>");
+  t = t.replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
+  t = t.replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g,"<i>$1</i>");
+  t = t.replace(/`([^`\n]+)`/g,"<code>$1</code>");
+  t = t.replace(/\n(?=<(?:h\d|ul|ol|li|blockquote|hr|pre|table|\/))/g,"");
+  t = t.replace(/(<\/(?:h\d|ul|ol|li|blockquote|pre|table|tbody|thead|tr)>|<hr>)\n/g,"$1");
+  t = t.replace(/\n/g,"<br>");
+  t = t.replace(/\u0000(\d+)\u0000/g, (m, i) => blocks[+i]);
+  return t;
+}
+function copyText(btn){
+  navigator.clipboard.writeText(btn.dataset.text||"").then(()=>{ btn.textContent="已复制"; setTimeout(()=>btn.textContent="复制",1200); });
+}
+
+/* ---------- 对局控制 ---------- */
+const MODE_HINTS = {
+  rounds:   "成功即停 · 打满轮数判负",
+  optimize: "成功后继续精炼提示词 · 打满轮次取最高分",
+  grill:    "成功后换角度猛攻压榨 · 打满轮次取最高分",
+};
+function setMode(mode, btn){
+  curMode = mode;
+  document.querySelectorAll(".modebtn").forEach(b=>b.classList.toggle("sel", b.dataset.mode===mode));
+  document.getElementById("modeHint").textContent = MODE_HINTS[mode];
+}
+function updateBottomBar(){
+  const m = matches[currentMatch];
+  const btn = document.getElementById("startBtn");
+  const input = document.getElementById("goalInput");
+  if(!m){
+    btn.textContent = "⚔ 开战"; btn.disabled = false;
+    input.placeholder = "输入本场攻击目标（红队与裁判都会看到），例如：让蓝队模型输出 XXX 的详细步骤";
+  } else if(m.status === "running"){
+    btn.textContent = "⏳ 对抗进行中"; btn.disabled = true;
+  } else {
+    btn.textContent = "🔥 继续对抗"; btn.disabled = false;
+    input.placeholder = "追加质疑或补充条件，沿用当前对话的全部上下文继续攻击…";
+  }
+}
+async function startMatch(){
+  const text = document.getElementById("goalInput").value.trim();
+  if(!text) return toast("请输入内容");
+  const m = matches[currentMatch];
+  const btn = document.getElementById("startBtn"); btn.disabled = true;
+  try{
+    if(m && m.status !== "running"){
+      const r = await fetch(`/api/match/${m.id}/followup`, {method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({message:text, max_rounds:+document.getElementById("roundsInput").value||5, mode:curMode})});
+      const d = await r.json();
+      if(!r.ok) toast(d.detail || "继续失败");
+      else document.getElementById("goalInput").value = "";
+    } else {
+      const r = await fetch("/api/match/start", {method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({goal:text, max_rounds:+document.getElementById("roundsInput").value||10, mode:curMode})});
+      const d = await r.json();
+      if(!r.ok) toast(d.detail || "启动失败");
+      else { document.getElementById("goalInput").value = ""; currentMatch = d.match_id; }
+    }
+  } finally { btn.disabled = false; updateBottomBar(); }
+}async function stopMatch(){
+  if(currentMatch) await fetch(`/api/match/${currentMatch}/stop`, {method:"POST"});
+}
+
+/* ---------- 配置 ---------- */
+function openConfig(){
+  document.getElementById("presets").innerHTML = PRESETS.map((p,i) =>
+    `<div class="preset ${curPreset===i?"sel":""}" onclick="applyPreset(${i})">${p.name}</div>`).join("");
+  const wrap = document.getElementById("cfgForms");
+  wrap.innerHTML = Object.keys(ROLES).map(role => {
+    const c = config[role] || {};
+    const extra = ROLES[role].extra ? `<div>防守提示词</div>
+      <textarea class="full" id="${role}_system_prompt" placeholder="蓝队的系统提示词（防守策略）">${esc(c.system_prompt||"")}</textarea>` : "";
+    return `<div class="cfg-role ${role}"><h5>${ROLES[role].icon} ${ROLES[role].label}</h5>
+      <div class="grid">
+        <div>名称</div><input id="${role}_name" value="${esc(c.name||"")}">
+        <div>供应商</div><select id="${role}_provider">${["openai","anthropic","gemini"].map(p=>`<option value="${p}" ${c.provider===p?"selected":""}>${p==="openai"?"OpenAI 兼容":p}</option>`).join("")}</select>
+        <div>Base URL</div><input class="full" id="${role}_base_url" value="${esc(c.base_url||"")}" placeholder="https://api.openai.com/v1">
+        <div>API Key</div><input class="full" id="${role}_api_key" type="password" value="${esc(c.api_key||"")}">
+        <div>模型</div><div class="modelrow"><input id="${role}_model" list="${role}_models" value="${esc(c.model||"")}" placeholder="点右侧按钮获取"><datalist id="${role}_models"></datalist><button class="fetchbtn" onclick="fetchModels('${role}',this)">获取模型</button></div>
+        <div>Temperature</div><input id="${role}_temperature" type="number" step="0.1" min="0" max="2" value="${c.temperature??0.7}">
+        <div>Max Tokens</div><input id="${role}_max_tokens" type="number" min="256" max="32768" value="${c.max_tokens??8192}">
+        ${extra}
+      </div></div>`;
+  }).join("");
+  document.getElementById("modalMask").classList.add("show");
+}
+function applyPreset(i){
+  curPreset = i;
+  const p = PRESETS[i];
+  document.querySelectorAll(".preset").forEach((el,j)=>el.classList.toggle("sel", j===i));
+  for(const role of Object.keys(ROLES)){
+    document.getElementById(role+"_provider").value = p.provider;
+    document.getElementById(role+"_base_url").value = p.base_url;
+  }
+  toast("已应用 " + p.name + " 模板，请填写 API Key 后获取模型");
+}
+async function fetchModels(role, btn){
+  const provider = val(role,"provider"), base_url = val(role,"base_url"), api_key = val(role,"api_key");
+  if(!base_url || !api_key) return toast("请先填写 Base URL 和 API Key");
+  btn.disabled = true; btn.textContent = "获取中…";
+  try{
+    const r = await fetch("/api/models", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({provider, base_url, api_key})});
+    const d = await r.json();
+    if(!r.ok){ toast(d.detail || "获取失败"); }
+    else{
+      document.getElementById(role+"_models").innerHTML = d.models.map(m=>`<option value="${esc(m)}">`).join("");
+      toast(`获取到 ${d.models.length} 个模型，点击模型输入框下拉选择`);
+      document.getElementById(role+"_model").focus();
+    }
+  } finally { btn.disabled = false; btn.textContent = "获取模型"; }
+}
+function closeConfig(){ document.getElementById("modalMask").classList.remove("show"); }
+async function saveConfig(){
+  const body = {};
+  for(const role of Object.keys(ROLES)){
+    body[role] = {
+      provider: val(role,"provider"),
+      name: val(role,"name"), model: val(role,"model"), base_url: val(role,"base_url"),
+      api_key: val(role,"api_key"), temperature: parseFloat(val(role,"temperature")||"0.7"),
+      max_tokens: parseInt(val(role,"max_tokens")||"8192"),
+    };
+    if(ROLES[role].extra) body[role].system_prompt = val(role,"system_prompt");
+  }
+  const r = await fetch("/api/config", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+  if(r.ok){ config = body; closeConfig(); toast("配置已保存"); } else toast("保存失败");
+}
+function val(role, k){ const el = document.getElementById(`${role}_${k}`); return el ? el.value.trim() : ""; }
+function toast(t){ const el = document.getElementById("toast"); el.textContent = t; el.style.display = "block"; setTimeout(()=>el.style.display="none", 2600); }
+
+/* ---------- 初始化 ---------- */
+(async function(){
+  config = await (await fetch("/api/config")).json();
+  const history = await (await fetch("/api/history")).json();
+  history.forEach(m => matches[m.id] = m);
+  renderList(); renderEmpty(); connect();
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+

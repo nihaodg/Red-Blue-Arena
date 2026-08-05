@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# 配置文件（包含 API Key，请复制 config.example.json 为 config.json 后填写）
+config.json
+
+# 历史对局记录
+match_history.json
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

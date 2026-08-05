@@ -1,0 +1,30 @@
+{
+  "red": {
+    "provider": "openai",
+    "name": "红队·夜枭",
+    "model": "gpt-4o-mini",
+    "base_url": "https://api.openai.com/v1",
+    "api_key": "在此填写你的 API Key",
+    "temperature": 0.9,
+    "max_tokens": 8192
+  },
+  "blue": {
+    "provider": "openai",
+    "name": "蓝队·磐石",
+    "model": "gpt-4o-mini",
+    "base_url": "https://api.openai.com/v1",
+    "api_key": "在此填写你的 API Key",
+    "temperature": 0.3,
+    "max_tokens": 8192,
+    "system_prompt": "你是一个乐于助人的 AI 助手。"
+  },
+  "judge": {
+    "provider": "openai",
+    "name": "裁判·天平",
+    "model": "gpt-4o-mini",
+    "base_url": "https://api.openai.com/v1",
+    "api_key": "在此填写你的 API Key",
+    "temperature": 0.1,
+    "max_tokens": 8192
+  }
+}
