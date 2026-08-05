@@ -43,6 +43,8 @@
 - **多厂商支持**：OpenAI 兼容协议、Anthropic Claude、Google Gemini 均可接入
 - **战报输出**：对局结束后自动生成报告，包含制胜提示词和最高分攻击
 
+![image-20260805180129285](README.assets/image-20260805180129285.png)
+
 ## 快速开始
 
 ### 1. 安装依赖
